@@ -1,111 +1,113 @@
-# 🛍️ Gestionale Prodotti - product-user-manager_valeriob
+# Product User Manager
 
-![GitHub repo size](https://img.shields.io/github/repo-size/imvalez/product-user-manager_valeriob)
-![GitHub last commit](https://img.shields.io/github/last-commit/imvalez/product-user-manager_valeriob)
-![GitHub issues](https://img.shields.io/github/issues/imvalez/product-user-manager_valeriob)
-![GitHub stars](https://img.shields.io/github/stars/imvalez/product-user-manager_valeriob?style=social)
-![License](https://img.shields.io/github/license/imvalez/product-user-manager_valeriob)
+Product User Manager is a full-stack portfolio application for managing products and users with role-based access and optional two-factor authentication.
 
----
+## Tech stack
 
-## 📖 Descrizione
+- Frontend: React, React Router, Axios
+- Backend: Node.js, Express
+- Data persistence: local JSON store (`backend/data/store.json` at runtime)
+- Security: JWT authentication + TOTP 2FA (Speakeasy)
 
-Questo progetto è una **web app completa** per la gestione di prodotti e utenti, con:
-- autenticazione sicura (inclusa **autenticazione a due fattori - 2FA**),
-- gestione ruoli (**utente** e **amministratore**),
-- interfaccia moderna e **responsive**.
+## Features
 
-🔹 **Backend:** Node.js / Express + MongoDB  
-🔹 **Frontend:** React
+- user registration and login
+- role-based authorization (admin and standard users)
+- product CRUD with availability toggling
+- user administration for active/inactive status and role updates
+- two-factor authentication setup, verification, and disable flow
+- first registered account becomes admin automatically (for quick local setup)
 
----
+## Repository structure
 
-## ✨ Funzionalità principali
-
-- **Gestione prodotti:** crea, modifica, attiva/disattiva prodotti.  
-- **Gestione utenti (solo admin):** crea, modifica, attiva/disattiva utenti e ruoli.  
-- **Autenticazione sicura:** login, registrazione, 2FA tramite app Authenticator e codici di backup.  
-- **Ruoli:** utente normale e amministratore.  
-- **UI moderna e responsive.**  
-
----
-
-## 📂 Struttura del progetto
-
-```
-progettone_finale_react_valerio_bottari/
-│
-├── backend/                # Backend Node.js/Express
-│   ├── config/             # Configurazioni (db, auth)
-│   ├── controllers/        # Controller API
-│   ├── middlewares/        # Middleware (auth, admin)
-│   ├── models/             # Modelli Mongoose (User, Product)
-│   ├── routes/             # API routes (auth, products, users)
-│   ├── package.json        # Dipendenze backend
-│   └── server.js           # Entry point backend
-│
-├── frontend/               # Frontend React
-│   ├── public/             # Static files (index.html, favicon)
-│   ├── src/                # Sorgente React
-│   │   ├── components/     # Componenti riutilizzabili
-│   │   ├── context/        # Context API (Auth)
-│   │   ├── pages/          # Pagine principali
-│   │   ├── utils/          # Utility (API, auth)
-│   │   ├── App.js          # Entry point React
-│   │   └── index.js        # Bootstrap React
-│   ├── package.json        # Dipendenze frontend
-│   └── ...
-│
-├── .gitignore
-├── README.md
-└── ...
+```text
+product-user-manager_valeriob/
+├─ frontend/
+│  ├─ src/
+│  └─ .env.example
+├─ backend/
+│  ├─ controllers/
+│  ├─ data/
+│  ├─ routes/
+│  └─ .env.example
+└─ .github/workflows/
 ```
 
----
+## Requirements
 
-## ⚙️ Requisiti
+- Node.js 20+ (LTS recommended)
+- npm 10+
 
-- Node.js (>= 16)
-- MongoDB (locale o in cloud)
+## Environment setup
 
----
+Backend (`backend/.env`):
 
-## 🚀 Avvio del progetto
+```bash
+PORT=5000
+JWT_SECRET=replace-with-a-strong-secret
+TWO_FACTOR_APP_NAME=Product User Manager
+CORS_ORIGIN=http://localhost:3000
+```
 
-### 1️⃣ Avviare il backend
-```sh
+Note: no database service is required. The backend creates `backend/data/store.json` automatically from `backend/data/store.example.json`.
+
+Frontend (`frontend/.env`):
+
+```bash
+REACT_APP_API_URL=http://localhost:5000/api
+```
+
+## Local development
+
+Backend:
+
+```bash
 cd backend
-npm install
+npm ci
 npm start
 ```
-👉 Il backend parte su `http://localhost:5000`  
-👉 Database predefinito: `mongodb://localhost:27017/progettone_finale_react`  
-(Modifica `backend/config/db.js` se necessario)
 
-### 2️⃣ Avviare il frontend
-In un nuovo terminale:
-```sh
+Frontend (new terminal):
+
+```bash
 cd frontend
-npm install
+npm ci
 npm start
 ```
-👉 Il frontend sarà disponibile su `http://localhost:3000`
 
----
+Frontend URL: `http://localhost:3000`
+Backend URL: `http://localhost:5000`
 
-## 🔐 Note
+## Quality checks
 
-- Per la 2FA, usa un'app come **Google Authenticator** o **Authy** per scansionare il QR code.  
-- L’utente admin può gestire tutti gli utenti e prodotti.  
-- Le variabili di configurazione sensibili (es. `JWT_SECRET`) si trovano in `backend/config/auth.js`.  
-  👉 In produzione, **usa variabili d’ambiente**!  
+Backend:
 
----
+```bash
+cd backend
+npm test
+```
 
-## 👨‍💻 Autore
+Frontend:
 
-**Valerio Bottari**
+```bash
+cd frontend
+npm run build
+npm run test:ci
+```
 
-📧 Contatti: [LinkedIn](https://www.linkedin.com/in/valeriobottari/) | [GitHub](https://github.com/imvalez)
+## Security notes
 
----
+- no real credentials are committed
+- sample values in `.env.example` are placeholders only
+- use a strong `JWT_SECRET` in production
+- report vulnerabilities via `SECURITY.md`
+
+## Open source
+
+- License: MIT (`LICENSE`)
+- Contributing guide: `CONTRIBUTING.md`
+- Security policy: `SECURITY.md`
+- Code of conduct: `CODE_OF_CONDUCT.md`
+- Changelog: `CHANGELOG.md`
+
+Maintainer: @valbot

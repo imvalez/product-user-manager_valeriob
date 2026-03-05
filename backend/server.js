@@ -1,7 +1,7 @@
+require('dotenv').config();
+
 const express = require('express');
 const cors = require('cors');
-const mongoose = require('mongoose');
-const { connectDB } = require('./config/db');
 
 // Import routes
 const authRoutes = require('./routes/authRoutes');
@@ -11,12 +11,10 @@ const userRoutes = require('./routes/userRoutes');
 // Initialize app
 const app = express();
 const PORT = process.env.PORT || 5000;
-
-// Connect to database
-connectDB();
+const CORS_ORIGIN = process.env.CORS_ORIGIN || '*';
 
 // Middlewares
-app.use(cors());
+app.use(cors({ origin: CORS_ORIGIN === '*' ? true : CORS_ORIGIN }));
 app.use(express.json());
 
 // Routes
@@ -27,6 +25,10 @@ app.use('/api/users', userRoutes);
 // Basic route
 app.get('/', (req, res) => {
   res.send('API running');
+});
+
+app.get('/health', (req, res) => {
+  res.json({ status: 'ok' });
 });
 
 // Start server

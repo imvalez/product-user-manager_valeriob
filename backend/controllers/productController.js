@@ -1,120 +1,139 @@
-const Product = require("../models/Product");
+const { readStore, writeStore, generateId } = require('../data/store');
 
-// @desc    Get all products
-// @route   GET /api/products
-// @access  Private
+const parsePositivePrice = (value) => {
+  const price = Number(value);
+  if (!Number.isFinite(price) || price <= 0) {
+    return null;
+  }
+
+  return price;
+};
+
 const getProducts = async (req, res) => {
   try {
-    const products = await Product.find({});
-    res.json(products);
+    const store = readStore();
+    const products = [...store.products].sort(
+      (left, right) => new Date(right.createdAt) - new Date(left.createdAt),
+    );
+
+    return res.json(products);
   } catch (error) {
     console.error(error);
-    res.status(500).json({ message: "Server error" });
+    return res.status(500).json({ message: 'Server error' });
   }
 };
 
-// @desc    Get a product by ID
-// @route   GET /api/products/:id
-// @access  Private
 const getProductById = async (req, res) => {
   try {
-    const product = await Product.findById(req.params.id);
+    const store = readStore();
+    const product = store.products.find((item) => item._id === req.params.id);
 
-    if (product) {
-      res.json(product);
-    } else {
-      res.status(404).json({ message: "Product not found" });
+    if (!product) {
+      return res.status(404).json({ message: 'Product not found' });
     }
+
+    return res.json(product);
   } catch (error) {
     console.error(error);
-    res.status(500).json({ message: "Server error" });
+    return res.status(500).json({ message: 'Server error' });
   }
 };
 
-// @desc    Create a product
-// @route   POST /api/products
-// @access  Private
 const createProduct = async (req, res) => {
-  console.log("Create product request body:", req.body);
-  console.log(
-    "User from auth middleware:",
-    req.user ? req.user._id : "No user"
-  );
-  const { name, description, price } = req.body;
+  const name = (req.body?.name || '').trim();
+  const description = (req.body?.description || '').trim();
+  const price = parsePositivePrice(req.body?.price);
 
   if (!req.user) {
-    return res.status(401).json({ message: "User not authenticated" });
+    return res.status(401).json({ message: 'User not authenticated' });
+  }
+
+  if (!name || !description || price === null) {
+    return res.status(400).json({ message: 'Invalid product data' });
   }
 
   try {
-    const product = await Product.create({
+    const store = readStore();
+    const now = new Date().toISOString();
+
+    const product = {
+      _id: generateId(),
       name,
       description,
       price,
+      isAvailable: true,
       createdBy: req.user._id,
-    });
+      createdAt: now,
+      updatedAt: now,
+    };
 
-    res.status(201).json(product);
-  } catch (error) {
-    console.error("Product creation error:", error);
-    if (error.name === "ValidationError") {
-      return res.status(400).json({ message: error.message });
-    }
-    res.status(500).json({ message: "Server error" });
-  }
-};
+    store.products.push(product);
+    writeStore(store);
 
-// @desc    Update a product
-// @route   PUT /api/products/:id
-// @access  Private
-const updateProduct = async (req, res) => {
-  const { name, description, price, isAvailable } = req.body;
-
-  try {
-    const product = await Product.findById(req.params.id);
-
-    if (!product) {
-      return res.status(404).json({ message: "Product not found" });
-    }
-
-    product.name = name || product.name;
-    product.description = description || product.description;
-    product.price = price || product.price;
-
-    // Only update isAvailable if explicitly provided
-    if (isAvailable !== undefined) {
-      product.isAvailable = isAvailable;
-    }
-
-    product.updatedAt = Date.now();
-
-    const updatedProduct = await product.save();
-    res.json(updatedProduct);
+    return res.status(201).json(product);
   } catch (error) {
     console.error(error);
-    res.status(500).json({ message: "Server error" });
+    return res.status(500).json({ message: 'Server error' });
   }
 };
 
-// @desc    Toggle product availability
-// @route   PATCH /api/products/:id/toggle-availability
-// @access  Private
-const toggleProductAvailability = async (req, res) => {
+const updateProduct = async (req, res) => {
   try {
-    const product = await Product.findById(req.params.id);
+    const store = readStore();
+    const product = store.products.find((item) => item._id === req.params.id);
 
     if (!product) {
-      return res.status(404).json({ message: "Product not found" });
+      return res.status(404).json({ message: 'Product not found' });
+    }
+
+    if (typeof req.body?.name === 'string' && req.body.name.trim()) {
+      product.name = req.body.name.trim();
+    }
+
+    if (typeof req.body?.description === 'string' && req.body.description.trim()) {
+      product.description = req.body.description.trim();
+    }
+
+    if (req.body?.price !== undefined) {
+      const nextPrice = parsePositivePrice(req.body.price);
+      if (nextPrice === null) {
+        return res.status(400).json({ message: 'Price must be greater than zero' });
+      }
+
+      product.price = nextPrice;
+    }
+
+    if (req.body?.isAvailable !== undefined) {
+      product.isAvailable = Boolean(req.body.isAvailable);
+    }
+
+    product.updatedAt = new Date().toISOString();
+    writeStore(store);
+
+    return res.json(product);
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ message: 'Server error' });
+  }
+};
+
+const toggleProductAvailability = async (req, res) => {
+  try {
+    const store = readStore();
+    const product = store.products.find((item) => item._id === req.params.id);
+
+    if (!product) {
+      return res.status(404).json({ message: 'Product not found' });
     }
 
     product.isAvailable = !product.isAvailable;
-    product.updatedAt = Date.now();
+    product.updatedAt = new Date().toISOString();
+    writeStore(store);
 
-    const updatedProduct = await product.save();
-    res.json(updatedProduct);
+    return res.json(product);
   } catch (error) {
     console.error(error);
-    res.status(500).json({ message: "Server error" });
+    return res.status(500).json({ message: 'Server error' });
   }
 };
 
